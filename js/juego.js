@@ -459,7 +459,7 @@ function intercambioUnClick() {
         
     unidadJugador.PVactual -= danioFinal;
     if (unidadJugador.PVactual < 0) unidadJugador.PVactual = 0;
-    mensajes.push(`${unidadCPU.nombre} contraataca ${ataqueC.descripcion} e inflige <strong>${danioFinal} daño</strong> a tu ${unidadJugador.nombre}.${mensajeEsquiva} (${unidadJugador.PVactual}/${unidadJugador.PVs} PVs)`);
+    mensajes.push(`${unidadCPU.nombre} ataca ${ataqueC.descripcion} y hace <strong>${danioFinal} daño</strong> a tu ${unidadJugador.nombre}.${mensajeEsquiva} (${unidadJugador.PVactual}/${unidadJugador.PVs} PVs)`);
 
     if (unidadJugador.PVactual <= 0) {
         state.indiceJugador++;
