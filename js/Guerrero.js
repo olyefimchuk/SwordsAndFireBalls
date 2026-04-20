@@ -77,8 +77,8 @@ export default class Guerrero extends Unidad {
 
 
     ataqueConcentrado() { // Metodo que devuelve un ataque concentrado
-        let ataqueAdicional = Math.floor(Math.random() * (10 - 5 + 1)) + 5; // Generamos puntos de ataque adicional comprendido entre 5 y 10
-        let ataqueConcentrado = super.ataque() + ataqueAdicional; // Hacemos ataque concentrado sumamando ataque y ataque adicional 
+        this.#ataquesConcentrados--;
+        let ataqueConcentrado = Math.floor(Math.random() * (10 - 5 + 1)) + 5; // Generamos puntos de ataque adicional comprendido entre 5 y 10 
         return ataqueConcentrado;
     }
 

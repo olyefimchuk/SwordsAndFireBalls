@@ -23,189 +23,22 @@
     </nav>
 
 
+    <!-- Ventana modal que dice que estado de juego se ha guardado -->
+    <div id="modal-estado" class="ventana-modal oculto">
+        <h1>¡Estado de juego ha sido guardado correctamente!</h1>
+    </div>
+
+    <!-- Ventana modal que pregunta si estas seguro que quieres salir de juego -->
+    <div id="modal-salir" class="ventana-modal oculto">
+        <h1>¿Estas seguro que quieres salir?</h1>
+        <button id="modal-salir-si" class="boton">Sí</button>
+        <button id="modal-salir-no" class="boton">No</button>
+    </div>
+
 
     <!-- ************** Parte MAIN ****************** -->
-    <main>
-
-        <!-- Ventana de dificultad -->
-        <div id="ventana-dificultad" class="">
-            <h2>Juego Swords & Fireballs</h2>
-            <h2>Elige la dificultad de juego:</h2>
-            <div id="botones-dificultad">
-                <button class="boton">Facil</button>
-                <button class="boton">Dificil</button>
-                <button class="boton">Cargar</button>
-            </div>
-        </div>
-
-
-        <!-- Ventana de instrucciones -->
-        <div id="ventana-instrucciones" class="oculto">
-            <h1>Instrucciones generales:</h1>
-                <p>
-                - Contrata unidades para formar tu ejercito. <br><br>
-                - Combate contra rivales para conseguir oro y victerias para ganar la partida. <br><br>
-                - Despide tropas para recuperar parte del oro invertido. <br><br>
-                - Acuérdate de curar a tus tropas después de cada combate. <br><br>
-                </p>
-        </div>
-
-
-        <!-- Ventana de contratar -->
-        <div id="ventana-contratar" class="oculto">
-            <h1>Contratar</h1>
-            <div class="tarjetas">
-                <div id="tarjeta-unidad1" class="tarjeta-personaje-larga">
-                    <span class="imagen-unidad"></span>
-                    <span>Nombre</span>
-                    <span>ATK</span>
-                    <span>PVs</span>
-                    <span>Coste</span>
-                    <button id="boton-contratar-unidad1" class="boton">Contratar</button>
-                </div>
-                <div id="tarjeta-unidad2" class="tarjeta-personaje-larga">
-                    <span class="imagen-unidad"></span>
-                    <span>Nombre</span>
-                    <span>ATK</span>
-                    <span>PVs</span>
-                    <span>Coste</span>
-                    <button id="boton-contratar-unidad2" class="boton">Contratar</button>
-                </div>
-                <div id="tarjeta-unidad3" class="tarjeta-personaje-larga">
-                    <span class="imagen-unidad"></span>
-                    <span>Nombre</span>
-                    <span>ATK</span>
-                    <span>PVs</span>
-                    <span>Coste</span>
-                    <button id="boton-contratar-unidad3" class="boton">Contratar</button>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Ventana de despedir -->
-        <div id="ventana-despedir" class="oculto">
-            <h1>Despedir</h1>
-            <div class="tarjetas">
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                    <button id="boton-despedir-unidad1" class="" hidden>Despedir</button>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                    <button id="boton-despedir-unidad2" class="" hidden>Despedir</button>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                    <button id="boton-despedir-unidad3" class="" hidden>Despedir</button>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                    <button id="boton-despedir-unidad4" class="" hidden>Despedir</button>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                    <button id="boton-despedir-unidad5" class="" hidden>Despedir</button>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Ventana de combate -->
-        <div id="ventana-combatir" class="oculto">
-            <h1>Combate</h1>
-            <div id="info-unidades-derrotadas">
-                <div>Unidades enemigas derrotadas: <span id="enemigas-derrotadas">0/0</span></div>
-                <div>Aliados derrotados: <span id="aliados-derrotados">0/0</span></div>
-            </div>
-            
-            <div id="ronda-unidades-actuales">
-                <div class="tarjeta-personaje">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-                <button id="boton-fight" class="boton boton-small">FIGHT!!!</button>
-                <div class="tarjeta-personaje">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-            </div>
-
-            <div id="info-combate">Info de combate</div>
-        </div>
-
-
-        <!-- Ventana de estado detallado -->
-        <div id="ventana-estado" class="oculto">
-            <button class="boton boton-small" id="boton-recuperarse">Recuperarse</button>
-            <div class="tarjetas">
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                </div>
-                <div class="tarjeta-por-defecto">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                    <span>Vacío</span>
-                </div>
-            </div>
-        </div>
-
-
-        <!-- Ventana de victoria -->
-        <div id="ventana-victoria" class="oculto">
-            <h1>¡Has ganado la partida!</h1>
-        </div>
-
-        <!-- Ventana de derrota -->
-        <div id="ventana-derrota" class="oculto">
-            <h1>¡Has perdido la partida!</h1>
-
-        </div>
-
+    <main id="ventana-principal">
+        <!-- Aquí cargamos las ventanas con fetch -->
     </main>
 
 

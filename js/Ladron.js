@@ -81,10 +81,10 @@ export default class Ladron extends Unidad {
 
 
 
-    esquiva(ladron) { // Metodo que devuelve true si se activó el 35% y devuelve false en caso contrario
+    esquiva() { // Metodo que devuelve true si se activó el 35% y devuelve false en caso contrario
         let esquivas = Math.floor(Math.random() * 100) + 1; // Generamos un número aleatorio del 1 al 100 que representará el porcentaje
         if(esquivas <= 35) {
-            ladron.usosEsquiva = this.#usosEsquiva--; // Restamos un intento de esquivar
+            this.#usosEsquiva--; // Restamos un intento de esquivar
             return true;
         }
         return false;

@@ -7,7 +7,7 @@ import Jugador from "./Jugador.js";
 const TIPO = {
     MAGO: "Mago",
     GUERRERO: "Guerrero",
-    LADRON: "Ladrón"
+    LADRON: "Ladron"
 };
 
 const VENTAJAS = { 
@@ -18,7 +18,7 @@ const VENTAJAS = {
 
 const ORO_POR_ENEMIGO = 500;
 
-// Estado global del combate - IMPORTANTE: necesario para que funcione el combate interactivo
+// Estado global del combate
 let combateState = null;
 
 function guardarEstado(jugador, rondas) {
@@ -70,17 +70,41 @@ function desBloquearBotones() {
 
 function actualizarEstadoBotones() {
     // Bloquear contratar si no hay intentos
-    if(jugador.intentosContratar <= 0) botonContratar.className = "boton inactivo";
-    else botonContratar.className = "boton";
-    
+    let botonContratarEl = document.getElementById('boton-contratar');
+    if(botonContratarEl) {
+        if(jugador.intentosContratar <= 0 || jugador.unidadesContratados.length == 5) {
+            botonContratarEl.className = "boton inactivo";
+        } else {
+            botonContratarEl.className = "boton";
+        }
+    }
+
     // Bloquear combatir si no hay unidades vivas
     let unidadesVivas = jugador.unidadesContratados.filter(u => u.PVactual > 0);
-    if(unidadesVivas.length === 0) botonCombatir.className = "boton inactivo";
-    else botonCombatir.className = "boton";
+    let botonCombatirEl = document.getElementById('boton-combatir');
+    let botonFight = document.getElementById("boton-fight");
+
+    if(botonCombatirEl) {
+        if(unidadesVivas.length == 0) { // Si jugador no tiene unidades
+            botonCombatirEl.className = "boton inactivo";
+            if(botonFight) botonFight.className = "boton inactivo";
+        } else {
+            botonCombatirEl.className = "boton";
+            if(botonFight) botonFight.className = "boton";
+        }
+    }
+    // FIN DE PARTIDA: sin unidades y sin intentos
+    if (jugador.intentosContratar === 0 && jugador.unidadesContratados.length === 0) {
+    // Mostrar ventana de derrota final
+    mostrarVentana('ventana-derrota', false);
+    bloquearBotones();
 }
 
-function dificultad() { // Metodo donde eliges dificultad de juego o puedes recuperar estado de juego si lo has guardado
+}
+
+async function dificultad() { // Metodo donde eliges dificultad de juego o puedes recuperar estado de juego si lo has guardado
     bloquearBotones();
+    await cargarVentana('ventana-dificultad');
     let botones = document.querySelectorAll("#ventana-dificultad .boton");
     if(localStorage.length < 1) {
         botones[2].classList.add("inactivo");
@@ -88,21 +112,19 @@ function dificultad() { // Metodo donde eliges dificultad de juego o puedes recu
         botones[2].addEventListener("click", function() {
             console.log("Boton recuperar estado");
             recuperarEstado();
-            mostrarVentana(ventanaInstrucciones);
+            mostrarVentana('ventana-instrucciones');
             mostrarMenuInfo(jugador, rondas);
         });
     }
-    
-    let ventanaInstrucciones = document.getElementById('ventana-instrucciones');
 
     botones[0].addEventListener("click", function() {
-        mostrarVentana(ventanaInstrucciones);
+        mostrarVentana('ventana-instrucciones');
         console.log("Boton facil (2 victorias)")
         rondas = 2;
         mostrarMenuInfo(jugador, rondas);
     });
     botones[1].addEventListener("click", function() {
-        mostrarVentana(ventanaInstrucciones);
+        mostrarVentana('ventana-instrucciones');
         console.log("Boton dificil (4 victorias)");
         rondas = 4;
         mostrarMenuInfo(jugador, rondas);
@@ -110,31 +132,23 @@ function dificultad() { // Metodo donde eliges dificultad de juego o puedes recu
 }
 
 
-function ocultarVentanas() {
-    let ventanaDificultad = document.getElementById('ventana-dificultad');
-    ventanaDificultad.classList.add('oculto');
+async function cargarVentana(nombreVentana) {
+    const ventanaPrincipal = document.getElementById('ventana-principal');
 
-    let ventanaInstrucciones = document.getElementById('ventana-instrucciones');
-    ventanaInstrucciones.classList.add('oculto');
-
-    let ventanaContratar = document.getElementById('ventana-contratar');
-    ventanaContratar.classList.add('oculto');
-    
-    let ventanaDespedir = document.getElementById('ventana-despedir');
-    ventanaDespedir.classList.add('oculto');
-
-    let ventanaCombatir = document.getElementById('ventana-combatir');
-    ventanaCombatir.classList.add('oculto');
-
-    let ventanaEstado = document.getElementById('ventana-estado');
-    ventanaEstado.classList.add('oculto');
+    try {
+        const response = await fetch(`htmls/${nombreVentana}.html`);
+        if (!response.ok) throw new Error(`No se pudo cargar ${nombreVentana}`);
+        const html = await response.text();
+        ventanaPrincipal.innerHTML = html;
+    } catch (error) {
+        console.error('Error cargando ventana:', error);
+        ventanaPrincipal.innerHTML = '<h1>Error al cargar la ventana</h1>';
+    }
 }
 
-
-function mostrarVentana(ventana) {
-    ocultarVentanas();
-    desBloquearBotones();
-    ventana.classList.remove('oculto');
+async function mostrarVentana(nombreVentana, desbloquear = true) {
+    await cargarVentana(nombreVentana);
+    if (desbloquear) desBloquearBotones();
     actualizarEstadoBotones();
 }
 
@@ -155,9 +169,52 @@ function generarMercenarioAletorio() {
 }
 
 
-function contratar(jugador) {
-    
-    // Limpiamos contenido de las tarjetas
+// Función para crear una espera usando Promises
+function esperar(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Función async para cargar una unidad en una tarjeta específica
+async function cargarUnidad(indice, jugador) {
+    let segundos = Math.floor(Math.random() * (5 - 2 + 1)) + 2;
+    let msEspera = segundos * 1000;
+    await esperar(msEspera);
+
+    // Generar mercenario aleatorio
+    const unidad = generarMercenarioAletorio();
+
+    // Obtener elementos de la tarjeta
+    const tarjeta = document.querySelectorAll(`#tarjeta-unidad${indice} span`);
+    const botonContratar = document.getElementById(`boton-contratar-unidad${indice}`);
+
+    if(!tarjeta.length) return; // Si tarjeta no existe salimos de la función
+
+    // Actualizar tarjeta con información del mercenario
+    tarjeta[0].className = `imagen-unidad ${unidad.nombre}`;
+    tarjeta[1].innerText = unidad.nombre;
+    tarjeta[2].innerText = `ATK: ${unidad.ataque}`;
+    tarjeta[3].innerText = `PVs: ${unidad.PVs}`;
+    tarjeta[4].innerText = `Coste: ${unidad.coste}`;
+
+    // Configurar disponibilidad del botón
+    if(unidad.coste > jugador.oro || jugador.unidadesContratados.length == 5) {
+        botonContratar.className = "boton inactivo";
+    } else {
+        botonContratar.className = "boton";
+    }
+
+    // Configurar evento del botón
+    botonContratar.onclick = async function() {
+        jugador.agregar(unidad);
+        mostrarMenuInfo(jugador, rondas);
+        await mostrarVentana('ventana-estado');
+        mostrarEstadoDetallado(jugador);
+    };
+}
+
+
+async function contratar(jugador) {
+    // Inicializar todas las tarjetas con spinner
     for (let i = 1; i <= 3; i++) {
         let tarjeta = document.querySelectorAll(`#tarjeta-unidad${i} span`);
         tarjeta[0].className = "spinner";
@@ -168,77 +225,19 @@ function contratar(jugador) {
         let botonUnidad = document.getElementById(`boton-contratar-unidad${i}`);
         botonUnidad.className = "oculto";
     }
-    
-    
-    let segundosUnidad1 = Math.floor(Math.random() * (5 - 2 + 1)) + 2; // Un número aleatorio de 2 a 5 que representa segundos
-    let msUnidad1 = segundosUnidad1 * 1000; // Convertimos de segundos a milisegundos
-    setTimeout(() => {
-        let unidad1 = generarMercenarioAletorio();
-        let tarjetaUnidad1 = document.querySelectorAll("#tarjeta-unidad1 span");
-        tarjetaUnidad1[0].className = `imagen-unidad ${unidad1.nombre}`;
-        tarjetaUnidad1[1].innerText = unidad1.nombre;
-        tarjetaUnidad1[2].innerText = `ATK: ${unidad1.ataque}`;
-        tarjetaUnidad1[3].innerText = `PVs: ${unidad1.PVs}`;
-        tarjetaUnidad1[4].innerText = `Coste: ${unidad1.coste}`;
-        let botonContratarUnidad1 = document.getElementById('boton-contratar-unidad1');
-        if(unidad1.coste > jugador.oro || jugador.unidadesContratados.length == 5) botonContratarUnidad1.className = "boton inactivo";
-        else botonContratarUnidad1.className = "boton";
-        botonContratarUnidad1.onclick = function() {
-            jugador.agregar(unidad1);
-            mostrarMenuInfo(jugador, rondas);
-            mostrarVentana(ventanaEstado);
-            mostrarEstadoDetallado(jugador);
-        };
-    }, msUnidad1)
-    
 
-    let segundosUnidad2 = Math.floor(Math.random() * (5 - 2 + 1)) + 2; // Un número aleatorio de 2 a 5 que representa segundos
-    let msUnidad2 = segundosUnidad2 * 1000; // Convertimos de segundos a milisegundos
-    setTimeout(() => {
-        let unidad2 = generarMercenarioAletorio();
-        let tarjetaUnidad2 = document.querySelectorAll("#tarjeta-unidad2 span");
-        tarjetaUnidad2[0].className = `imagen-unidad ${unidad2.nombre}`;
-        tarjetaUnidad2[1].innerText = unidad2.nombre;
-        tarjetaUnidad2[2].innerText = `ATK: ${unidad2.ataque}`;
-        tarjetaUnidad2[3].innerText = `PVs: ${unidad2.PVs}`;
-        tarjetaUnidad2[4].innerText = `Coste: ${unidad2.coste}`;
-        let botonContratarUnidad2 = document.getElementById('boton-contratar-unidad2');
-        if(unidad2.coste > jugador.oro || jugador.unidadesContratados.length == 5) botonContratarUnidad2.className = "boton inactivo";
-        else botonContratarUnidad2.className = "boton";
-        botonContratarUnidad2.onclick = function() {
-            jugador.agregar(unidad2);
-            mostrarMenuInfo(jugador, rondas);
-            mostrarVentana(ventanaEstado);
-            mostrarEstadoDetallado(jugador);
-        };
-    }, msUnidad2)
-    
-    
-    let segundosUnidad3 = Math.floor(Math.random() * (5 - 2 + 1)) + 2; // Un número aleatorio de 2 a 5 que representa segundos
-    let msUnidad3 = segundosUnidad3 * 1000; // Convertimos de segundos a milisegundos
-    setTimeout(() => {
-        let unidad3 = generarMercenarioAletorio();
-        let tarjetaUnidad3 = document.querySelectorAll("#tarjeta-unidad3 span");
-        tarjetaUnidad3[0].className = `imagen-unidad ${unidad3.nombre}`;
-        tarjetaUnidad3[1].innerText = unidad3.nombre;
-        tarjetaUnidad3[2].innerText = `ATK: ${unidad3.ataque}`;
-        tarjetaUnidad3[3].innerText = `PVs: ${unidad3.PVs}`;
-        tarjetaUnidad3[4].innerText = `Coste: ${unidad3.coste}`;
-        let botonContratarUnidad3 = document.getElementById('boton-contratar-unidad3');
-        if(unidad3.coste > jugador.oro || jugador.unidadesContratados.length == 5) botonContratarUnidad3.className = "boton inactivo";
-        else botonContratarUnidad3.className = "boton";
-        botonContratarUnidad3.onclick = function() {
-            jugador.agregar(unidad3);
-            mostrarMenuInfo(jugador, rondas);
-            mostrarVentana(ventanaEstado);
-            mostrarEstadoDetallado(jugador);
-        };
-    }, msUnidad3)
-    
+    // Cargar las tres unidades en paralelo (cada una con su propio tiempo de espera aleatorio)
+    await Promise.all([
+        cargarUnidad(1, jugador),
+        cargarUnidad(2, jugador),
+        cargarUnidad(3, jugador)
+    ]);
+
+    // Actualizar estado después de que todas las unidades hayan cargado
     jugador.intentosContratar = jugador.intentosContratar - 1;
     if(jugador.intentosContratar <= 0) jugador.intentosContratar = 0;
     mostrarMenuInfo(jugador, rondas);
-    
+    actualizarEstadoBotones();
 }
 
 
@@ -276,7 +275,6 @@ function despedir(jugador) {
     let botonDespedirUnidad1 = document.getElementById("boton-despedir-unidad1");
         botonDespedirUnidad1.onclick = function() {
             jugador.eliminar(0);
-            mostrarVentana(ventanaDespedir);
             despedir(jugador);
             mostrarMenuInfo(jugador, rondas);
         }
@@ -284,7 +282,6 @@ function despedir(jugador) {
         let botonDespedirUnidad2 = document.getElementById("boton-despedir-unidad2");
         botonDespedirUnidad2.onclick = function() {
             jugador.eliminar(1);
-            mostrarVentana(ventanaDespedir);
             despedir(jugador);
             mostrarMenuInfo(jugador, rondas);
         }
@@ -292,7 +289,6 @@ function despedir(jugador) {
         let botonDespedirUnidad3 = document.getElementById("boton-despedir-unidad3");
         botonDespedirUnidad3.onclick = function() {
             jugador.eliminar(2);
-            mostrarVentana(ventanaDespedir);
             despedir(jugador);
             mostrarMenuInfo(jugador, rondas);
         }
@@ -300,7 +296,6 @@ function despedir(jugador) {
         let botonDespedirUnidad4 = document.getElementById("boton-despedir-unidad4");
         botonDespedirUnidad4.onclick = function() {
             jugador.eliminar(3);
-            mostrarVentana(ventanaDespedir);
             despedir(jugador);
             mostrarMenuInfo(jugador, rondas);
         }
@@ -308,7 +303,6 @@ function despedir(jugador) {
         let botonDespedirUnidad5 = document.getElementById("boton-despedir-unidad5");
         botonDespedirUnidad5.onclick = function() {
             jugador.eliminar(4);
-            mostrarVentana(ventanaDespedir);
             despedir(jugador);
             mostrarMenuInfo(jugador, rondas);
         }
@@ -332,28 +326,25 @@ function calcularDanio(atacante, defensor, esPrimerAtaque = false) {
     let danioBase = atacante.ataque; 
     let modificadorTipo = 1.0;
     let danioAdicionalHabilidad = 0;
-    let descripcion = "(Ataque normal)";
+    let descripcion = "";
 
     // Verificar habilidades especiales
     if (atacante.nombre === TIPO.MAGO && esPrimerAtaque && atacante.bolaDeFuego) {
-        danioBase = 60;
-        atacante.ataqueBolaDeFuego();
-        descripcion = "(Bola de fuego)";
+        danioBase = atacante.ataqueBolaDeFuego();
+        descripcion = '<strong style="color: yellow;">(Bola de fuego)</strong>'; // Mensaje bola de fuego
     }
-    else if (atacante.nombre === TIPO.GUERRERO && atacante.cantidadAtaquesConcentrados > 0) {
+    else if (atacante.nombre === TIPO.GUERRERO && atacante.ataquesConcentrados > 0) {
         danioAdicionalHabilidad = atacante.ataqueConcentrado();
-        descripcion = `(Ataque concentrado +${danioAdicionalHabilidad} extra)`;
+        descripcion = `<strong style="color: yellow;">(Ataque concentrado +${danioAdicionalHabilidad} extra)</strong>`;
     }
 
-    // Verificar ventaja de tipo (Rock-Paper-Scissors)
+    // Verificar ventaja de tipo
     if (VENTAJAS[atacante.nombre] === defensor.nombre) {
         modificadorTipo = 1.5; 
-        descripcion += " [Ventaja de tipo: x1.5]";
+        descripcion += ' <strong style="color: green;">[Ventaja de tipo: x1.5]</strong>';
     }
 
     let danioTotal = Math.floor(danioBase * modificadorTipo + danioAdicionalHabilidad);
-
-    console.log(`${atacante.nombre} ataca ${descripcion}: ${danioTotal} daño a ${defensor.nombre}.`);
     
     // Retornamos objeto con daño y descripción
     return {
@@ -369,17 +360,8 @@ function combatir(jugador) {
 }
 
 
-function iniciarCombate(jugador) {
+async function iniciarCombate(jugador) {
     let unidadesJugadorDisponibles = jugador.unidadesContratados.filter(u => u.PVactual > 0);
-    const botonFight = document.getElementById("boton-fight");
-    if (unidadesJugadorDisponibles.length === 0) {
-        botonFight.classList.add("inactivo");
-        mostrarVentana(ventanaCombatir);
-    }
-    else {
-        botonFight.classList.remove("inactivo");
-        
-    }
 
     const unidadesCPU = generarEjercitoCPU();
 
@@ -393,18 +375,18 @@ function iniciarCombate(jugador) {
         esPrimerAtaqueEnElDuelo: true
     };
 
-    
-    mostrarVentana(ventanaCombatir);
+
+    await mostrarVentana('ventana-combatir', false);
     // limpiar info-combate
     const infoDiv = document.getElementById('info-combate');
     if (infoDiv) infoDiv.innerHTML = '';
     actualizarUICombate();
-    
-    if (unidadesJugadorDisponibles.length > 0) { // Bloquear botones en el combate
+
+    if (unidadesJugadorDisponibles.length > 0) { // Bloquear todos los botones en el combate
         bloquearBotones();
     }
-    
 
+    const botonFight = document.getElementById("boton-fight");
     botonFight.onclick = function() {
         if (!combateState) return;
         intercambioUnClick();
@@ -445,7 +427,7 @@ function intercambioUnClick() {
     }
 
     // Respuesta del CPU
-    const ataqueC = calcularDanio(unidadCPU, unidadJugador, false);
+    const ataqueC = calcularDanio(unidadCPU, unidadJugador, true);
     const danioC = ataqueC.danio;
     let danioFinal = danioC;
     let mensajeEsquiva = "";
@@ -453,7 +435,7 @@ function intercambioUnClick() {
     if (unidadJugador.nombre === TIPO.LADRON && unidadJugador.usosEsquiva > 0) {
         if (unidadJugador.esquiva()) {
             danioFinal = 0;
-            mensajeEsquiva = " <strong style='color: cyan;'>[ESQUIVADO]</strong>";
+            mensajeEsquiva = " <strong style='color: yellow;'>[ESQUIVADO]</strong>";
         }
     }
         
@@ -472,7 +454,8 @@ function intercambioUnClick() {
 
     // LIMPIAR Y MOSTRAR SOLO ESTOS MENSAJES
     if (infoDiv) infoDiv.innerHTML = mensajes.map(m => `<div>${m}</div>`).join('');
-
+    
+    
     actualizarUICombate();
     chequearFinCombate();
 }
@@ -502,7 +485,15 @@ function actualizarUICombate() {
         spans[0].className = `imagen-unidad ${unidadJugador.nombre}`;
         spans[1].innerText = unidadJugador.nombre;
         spans[2].innerText = `PVs: ${unidadJugador.PVactual}/${unidadJugador.PVs}`;
+        if(unidadJugador.nombre === "Guerrero") {
+            spans[3].innerText = `Atk concentrados: ${unidadJugador.ataquesConcentrados}`;
+        } else if(unidadJugador.nombre === "Ladron") {
+            spans[3].innerText = `Esquivas: ${unidadJugador.usosEsquiva}`;
+        } else if(unidadJugador.nombre === "Mago") {
+            spans[3].innerText = `Bola de fuego: ${unidadJugador.bolaDeFuego ? "Sí" : "No"}`; // Si tiene bola de fuego mostramos sí y no en caso contrario
+        }
     } else {
+        left.querySelectorAll('span')[0].className = 'imagen-unidad';
         left.querySelectorAll('span')[1].innerText = 'Sin unidad';
     }
 
@@ -511,12 +502,20 @@ function actualizarUICombate() {
         spans[0].className = `imagen-unidad ${unidadCPU.nombre}`;
         spans[1].innerText = unidadCPU.nombre;
         spans[2].innerText = `PVs: ${unidadCPU.PVactual}/${unidadCPU.PVs}`;
+        if(unidadCPU.nombre === "Guerrero") {
+            spans[3].innerText = `Atk concentrados: ${unidadCPU.ataquesConcentrados}`;
+        } else if(unidadCPU.nombre === "Ladron") {
+            spans[3].innerText = `Esquivas: ${unidadCPU.usosEsquiva}`;
+        } else if(unidadCPU.nombre === "Mago") {
+            spans[3].innerText = `Bola de fuego: ${unidadCPU.bolaDeFuego ? "Sí" : "No"}`; // Si tiene bola de fuego mostramos sí y no en caso contrario
+        }
     } else {
+        right.querySelectorAll('span')[0].className = 'imagen-unidad';
         right.querySelectorAll('span')[1].innerText = 'Sin enemigo';
     }
 }
 
-function chequearFinCombate() {
+async function chequearFinCombate() {
     const state = combateState;
     if (!state) return;
     const jugador = state.jugador;
@@ -524,23 +523,25 @@ function chequearFinCombate() {
 
     // VICTORIA
     if (state.unidadesCPU.length === 0) {
+        actualizarEstadoBotones();
+
         const oroGanado = state.derrotasCPU * ORO_POR_ENEMIGO;
         jugador.oro += oroGanado;
         jugador.victorias++;
         jugador.intentosContratar = 6;
         jugador.recuperar = true;
-            
+
         let mensajeFinal = `<div><strong style="color: lime; font-size: 1.2em;">¡HAS GANADO EL COMBATE!</strong></div>`;
         mensajeFinal += `<div style="color: gold;">+${oroGanado} oro</div>`;
         if (infoDiv) infoDiv.innerHTML += mensajeFinal;
-            
+
         mostrarMenuInfo(jugador, rondas);
         combateState = null;
         const botonFight = document.getElementById('boton-fight');
         if (botonFight) botonFight.onclick = null;
         desBloquearBotones();
         if(jugador.victorias == rondas) {
-            mostrarVentana(ventanaVictoria);
+            await mostrarVentana('ventana-victoria');
             bloquearBotones();
         }
         return;
@@ -548,23 +549,24 @@ function chequearFinCombate() {
 
     // DERROTA
     if (state.indiceJugador >= state.unidadesJugadorDisponibles.length) {
+        actualizarEstadoBotones();
         const oroGanado = state.derrotasCPU * ORO_POR_ENEMIGO;
         jugador.oro += oroGanado;
         jugador.derrotas++;
         jugador.intentosContratar = 6;
         jugador.recuperar = true;
-            
+
         let mensajeFinal = `<div><strong style="color: red; font-size: 1.2em;">HAS PERDIDO EL COMBATE</strong></div>`;
         mensajeFinal += `<div style="color: gold;">+${oroGanado} oro (consuelo)</div>`;
         if (infoDiv) infoDiv.innerHTML += mensajeFinal;
-            
+
         mostrarMenuInfo(jugador, rondas);
         combateState = null;
         const botonFight = document.getElementById('boton-fight');
         if (botonFight) botonFight.onclick = null;
         desBloquearBotones();
         if(jugador.derrotas == 2) {
-            mostrarVentana(ventanaDerrota);
+            await mostrarVentana('ventana-derrota');
             bloquearBotones();
         }
         return;
@@ -631,49 +633,56 @@ dificultad();
 
 /* --------------- Eventos para cada boton del menu ----------------- */
 
-let ventanaContratar = document.getElementById('ventana-contratar');
 let botonContratar = document.getElementById('boton-contratar');
-botonContratar.addEventListener("click", function() {
-    mostrarVentana(ventanaContratar);
+botonContratar.addEventListener("click", async function() {
+    await mostrarVentana('ventana-contratar');
     contratar(jugador);
 });
 
-let ventanaDespedir = document.getElementById('ventana-despedir');
 let botonDespedir = document.getElementById('boton-despedir');
-botonDespedir.addEventListener("click", function() {
-    mostrarVentana(ventanaDespedir);
+botonDespedir.addEventListener("click", async function() {
+    await mostrarVentana('ventana-despedir');
     despedir(jugador);
 });
 
-let ventanaCombatir = document.getElementById('ventana-combatir');
 let botonCombatir = document.getElementById('boton-combatir');
 botonCombatir.addEventListener("click", function() {
     combatir(jugador);  // combatir() dentro llamará a iniciarCombate() que mostrará ventana
 });
 
-let ventanaEstado = document.getElementById('ventana-estado');
 let botonEstado = document.getElementById('boton-estado');
-botonEstado.addEventListener("click", function() {
-    mostrarVentana(ventanaEstado);
+botonEstado.addEventListener("click", async function() {
+    await mostrarVentana('ventana-estado');
     mostrarEstadoDetallado(jugador);
 });
 
 let botonGuardarEstado = document.getElementById('boton-guardar-estado');
 botonGuardarEstado.addEventListener("click", function() {
     guardarEstado(jugador, rondas);
-    alert("Estado de juego ha sido guardado correctamente!");
+    let modalEstado = document.getElementById('modal-estado');
+    modalEstado.classList.remove('oculto');
+    setTimeout(() => {
+        modalEstado.classList.add('oculto');
+    }, 2000);
+    
 });
+
+
 
 let botonSalir = document.getElementById('boton-salir');
 botonSalir.addEventListener("click", function() {
-    let confirmar = confirm("¿Estas seguro que quieres salir?");
-    if(confirmar) {
+    let modalSalir = document.getElementById("modal-salir");
+    modalSalir.classList.remove("oculto");
+    
+    let modalSalirNo = document.getElementById("modal-salir-no");
+    modalSalirNo.onclick = function() {
+        modalSalir.classList.add("oculto");
+    };
+
+    let modalSalirSi = document.getElementById("modal-salir-si"); 
+    modalSalirSi.onclick = function() {
         location.reload();
     }
 });
-
-
-let ventanaVictoria = document.getElementById('ventana-victoria');
-let ventanaDerrota = document.getElementById('ventana-derrota');
 
 
